@@ -14,12 +14,14 @@ function Home() {
 
 export default function App() {
   return (
-    <Routes>
+    
+      <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
       <Route path="/report/new" element={<ProtectedRoute role="student"><ReportForm /></ProtectedRoute>} />
       <Route path="/report/:id" element={<ProtectedRoute><ReportDetails /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+          </Routes>
+    
   );
 }

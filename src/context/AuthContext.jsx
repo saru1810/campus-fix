@@ -1,14 +1,15 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import {
-  onAuthStateChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, signOut,
+  onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signInWithPopup, GoogleAuthProvider, sendEmailVerification, updateProfile, signOut,
 } from "firebase/auth";
 import { doc, getDoc, onSnapshot, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
 
-
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
+
+const fail = (code) => Object.assign(new Error(code), { code });
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);       // authentication: who you are
@@ -29,7 +30,6 @@ export function AuthProvider({ children }) {
       setLoading(false);
       if (!u) return;
 
-      // If the profile doc doesn't show up (e.g. mid-signup it's normal for a moment), flag it after 4s
       timer = setTimeout(() => setProfileIssue("Your profile document was not found."), 4000);
 
       unsubProfile = onSnapshot(
@@ -56,17 +56,51 @@ export function AuthProvider({ children }) {
     return () => { unsubAuth(); unsubProfile(); clearTimeout(timer); };
   }, []);
 
-    const login = async (email, password) => {
+  // Email + password. Students must have a verified email (admins are exempt
+  // because their accounts are created by hand in the Firebase console).
+  const login = async (email, password) => {
     const cred = await signInWithEmailAndPassword(auth, email, password);
     const snap = await getDoc(doc(db, "users", cred.user.uid));
-    return snap.exists() ? snap.data().role : null;
+    const role = snap.exists() ? snap.data().role : null;
+    if (role !== "admin" && !cred.user.emailVerified) {
+      try { await sendEmailVerification(cred.user); } catch { /* rate-limited: ignore */ }
+      await signOut(auth);
+      throw fail("auth/email-not-verified");
+    }
+    return role;
   };
 
+  // Google accounts come pre-verified. New Google users become students.
+  const loginWithGoogle = async (allowCreate = true) => {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    const cred = await signInWithPopup(auth, provider);
+    const ref = doc(db, "users", cred.user.uid);
+    const snap = await getDoc(ref);
+    if (snap.exists()) return snap.data().role;
+    if (!allowCreate) {
+      await signOut(auth);
+      throw fail("auth/no-admin-profile");
+    }
+    await setDoc(ref, {
+      name: cred.user.displayName || cred.user.email.split("@")[0],
+      email: cred.user.email,
+      role: "student",
+      createdAt: serverTimestamp(),
+    });
+    return "student";
+  };
+
+  // Creates the account + profile, emails a verification link, then signs out
+  // so the person has to prove the address is real before getting in.
   const signup = async (name, email, password) => {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(cred.user, { displayName: name });
     await setDoc(doc(db, "users", cred.user.uid), {
       name, email, role: "student", createdAt: serverTimestamp(),
     });
+    await sendEmailVerification(cred.user);
+    await signOut(auth);
   };
 
   // Recovery: signed in but no users/{uid} doc -> create a student profile
@@ -84,7 +118,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, profileIssue, login, signup, createProfile, logout }}
+      value={{ user, profile, loading, profileIssue, login, loginWithGoogle, signup, createProfile, logout }}
     >
       {children}
     </AuthContext.Provider>

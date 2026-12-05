@@ -1,3 +1,154 @@
 @import "tailwindcss";
-@theme { --font-sans: "Inter", sans-serif; }
-body { background-color: #f8f9fb; color: #1f2937; }
+
+/* ───────────────────────────────────────────────────────────
+   CampusFix "Control Room" theme
+   Instead of editing every component, we remap Tailwind's colour
+   tokens: light tints become deep tinted glass, dark text becomes
+   light. Every existing class (bg-gray-50, text-gray-900,
+   bg-emerald-50…) now renders dark automatically.
+   ─────────────────────────────────────────────────────────── */
+@theme {
+  --font-sans: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* neutrals (inverted) */
+  --color-gray-50: #0b1120;
+  --color-gray-100: #18213a;
+  --color-gray-200: #25304d;
+  --color-gray-300: #34415f;
+  --color-gray-400: #6f7b99;
+  --color-gray-500: #8d98b3;
+  --color-gray-600: #aab4ca;
+  --color-gray-700: #c6cee0;
+  --color-gray-800: #e2e7f3;
+  --color-gray-900: #f4f6fc;
+
+  --color-slate-50: #131b30;
+  --color-slate-100: #1b2540;
+  --color-slate-200: #2a3658;
+  --color-slate-500: #94a3b8;
+  --color-slate-700: #cbd5e1;
+
+  /* blue (keep 600 vivid: it is both a button bg and link text) */
+  --color-blue-50: #0f2142;
+  --color-blue-100: #16305c;
+  --color-blue-200: #1f407a;
+  --color-blue-600: #3b82f6;
+  --color-blue-700: #6aa5ff;
+  --color-blue-800: #9cc2ff;
+  --color-blue-900: #c3dbff;
+
+  /* status tints */
+  --color-purple-50: #20123d;
+  --color-purple-200: #4a2a85;
+  --color-purple-600: #a855f7;
+  --color-purple-700: #c9a7ff;
+
+  --color-amber-50: #2b2008;
+  --color-amber-200: #5a4310;
+  --color-amber-600: #f59e0b;
+  --color-amber-700: #fbbf24;
+  --color-amber-800: #fcd34d;
+
+  --color-emerald-50: #08271f;
+  --color-emerald-200: #14513f;
+  --color-emerald-600: #10b981;
+  --color-emerald-700: #5eead4;
+  --color-emerald-800: #a7f3d0;
+
+  --color-red-50: #2b1116;
+  --color-red-100: #3c1920;
+  --color-red-200: #5b2430;
+  --color-red-300: #7d3040;
+  --color-red-600: #ef4444;
+  --color-red-700: #f87171;
+  --color-red-800: #fca5a5;
+  --color-red-900: #fecaca;
+}
+
+:root { --surface: #101830; --ink: #060a14; }
+
+html { color-scheme: dark; }
+body {
+  background-color: var(--ink);
+  color: #e2e7f3;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Aurora glow + blueprint grid that fades out toward the bottom */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(55rem 38rem at 88% -8%, rgba(56, 189, 248, .16), transparent 60%),
+    radial-gradient(48rem 38rem at -8% 18%, rgba(139, 92, 246, .18), transparent 60%),
+    radial-gradient(40rem 28rem at 50% 118%, rgba(16, 185, 129, .10), transparent 60%);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, .07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, .07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 25%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 25%, transparent 78%);
+}
+
+/* Glass surfaces (unlayered, so they beat the bg-white utility) */
+.bg-white {
+  background-color: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.absolute.bg-white { background-color: var(--surface); } /* dropdowns stay solid */
+.ring-white { --tw-ring-color: var(--surface); }
+.rounded-xl.bg-white, .rounded-2xl.bg-white { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 12px 40px -18px rgba(0, 0, 0, .6); }
+
+/* Cards light up on hover */
+a.block.bg-white { transition: box-shadow .25s, border-color .25s, transform .25s; }
+a.block.bg-white:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, .4), 0 18px 50px -16px rgba(56, 189, 248, .35);
+}
+
+/* Primary buttons: gradient + glow */
+.bg-blue-600 { background-image: linear-gradient(135deg, #3b82f6, #6366f1); }
+button.bg-blue-600, a.bg-blue-600 { box-shadow: 0 10px 28px -10px rgba(99, 102, 241, .7); }
+button.bg-blue-600:hover, a.bg-blue-600:hover { filter: brightness(1.12); }
+
+/* Headings: soft light-to-cyan gradient */
+h1 {
+  background-image: linear-gradient(120deg, #fff 35%, #7dd3fc 70%, #c4b5fd);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+}
+
+select, option { background-color: #0f1730; color: #e2e7f3; }
+::selection { background: rgba(56, 189, 248, .35); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #25304d; border-radius: 99px; }
+
+/* Map tiles -> dark */
+.leaflet-container { background: #0b1220; }
+.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.88) saturate(.7); }
+
+/* Page entrance */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+main { animation: rise .5s ease both; }
+
+/* ── Login extras ── */
+.login-card { background: var(--surface); }
+.login-brand {
+  background:
+    radial-gradient(22rem 18rem at 0% 0%, rgba(56, 189, 248, .25), transparent 60%),
+    radial-gradient(22rem 22rem at 100% 100%, rgba(139, 92, 246, .30), transparent 60%),
+    #0a1022;
+}
+.glow-ring { box-shadow: 0 0 24px rgba(56, 189, 248, .35); }
+
+@keyframes lit {
+  0%, 4%    { background: #18213a; color: #8d98b3; box-shadow: none; }
+  10%, 80%  { background: #3b82f6; color: #fff; box-shadow: 0 0 0 5px rgba(59, 130, 246, .2), 0 0 22px rgba(59, 130, 246, .65); }
+  92%, 100% { background: #18213a; color: #8d98b3; box-shadow: none; }
+}
+.pipe-node { animation: lit 8s ease-in-out infinite both; }
