@@ -65,10 +65,7 @@ export default function Login() {
     e.preventDefault();
     setError(""); setNotice(""); setBlocked(false);
 
-    const v = checkEmail(email, isSignup);
-    if (!v.ok) return setError(v.message);
-    if (isSignup && password.length < 8) return setError("Use at least 8 characters for your password.");
-
+    
     setBusy(true);
     try {
       if (isSignup) {
