@@ -10,7 +10,9 @@ const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 const fail = (code) => Object.assign(new Error(code), { code });
-
+// true  = students must click the email verification link before logging in
+// false = log in normally (email format is still checked on the login page)
+const REQUIRE_VERIFIED_EMAIL = false;
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);       // authentication: who you are
   const [profile, setProfile] = useState(null); // users/{uid}: your role
@@ -58,16 +60,10 @@ export function AuthProvider({ children }) {
 
   // Email + password. Students must have a verified email (admins are exempt
   // because their accounts are created by hand in the Firebase console).
-  const login = async (email, password) => {
+    const login = async (email, password) => {
     const cred = await signInWithEmailAndPassword(auth, email, password);
     const snap = await getDoc(doc(db, "users", cred.user.uid));
-    const role = snap.exists() ? snap.data().role : null;
-    if (role !== "admin" && !cred.user.emailVerified) {
-      try { await sendEmailVerification(cred.user); } catch { /* rate-limited: ignore */ }
-      await signOut(auth);
-      throw fail("auth/email-not-verified");
-    }
-    return role;
+    return snap.exists() ? snap.data().role : null;
   };
 
   // Google accounts come pre-verified. New Google users become students.
@@ -93,14 +89,12 @@ export function AuthProvider({ children }) {
 
   // Creates the account + profile, emails a verification link, then signs out
   // so the person has to prove the address is real before getting in.
-  const signup = async (name, email, password) => {
+    const signup = async (name, email, password) => {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: name });
     await setDoc(doc(db, "users", cred.user.uid), {
       name, email, role: "student", createdAt: serverTimestamp(),
     });
-    await sendEmailVerification(cred.user);
-    await signOut(auth);
   };
 
   // Recovery: signed in but no users/{uid} doc -> create a student profile

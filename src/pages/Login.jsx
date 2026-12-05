@@ -61,23 +61,19 @@ export default function Login() {
     }
   }
 
-  async function handleSubmit(e) {
+    async function handleSubmit(e) {
     e.preventDefault();
     setError(""); setNotice(""); setBlocked(false);
-
-    
     setBusy(true);
     try {
       if (isSignup) {
-        await signup(name.trim(), v.email, password);
-        setMode("signin");
-        setPassword("");
-        setNotice(`Verification link sent to ${v.email}. Open it, then sign in.`);
+        await signup(name.trim(), email.trim(), password);
       } else {
-        await enforcePortal(await login(v.email, password));
+        await enforcePortal(await login(email.trim(), password));
       }
     } catch (err) {
-      setError(ERRORS[err.code] || "Something went wrong. Try again.");
+      console.error(err);
+      setError(ERRORS[err.code] || `Login failed: ${err.code || err.message}`);
     } finally {
       setBusy(false);
     }
