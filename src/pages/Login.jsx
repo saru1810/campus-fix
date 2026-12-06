@@ -84,7 +84,8 @@ export default function Login() {
     try {
       await enforcePortal(await loginWithGoogle(!isAdmin));
     } catch (err) {
-      setError(ERRORS[err.code] || "Google sign-in failed. Try again.");
+      console.error(err);
+      setError(ERRORS[err.code] || `Google sign-in failed: ${err.code || err.message}`);
     } finally {
       setBusy(false);
     }

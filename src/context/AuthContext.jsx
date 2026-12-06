@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import {
   onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signInWithPopup, GoogleAuthProvider, sendEmailVerification, updateProfile, signOut,
+  signInWithPopup, GoogleAuthProvider, updateProfile, signOut,
 } from "firebase/auth";
 import { doc, getDoc, onSnapshot, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase";
@@ -10,13 +10,11 @@ const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 const fail = (code) => Object.assign(new Error(code), { code });
-// true  = students must click the email verification link before logging in
-// false = log in normally (email format is still checked on the login page)
-const REQUIRE_VERIFIED_EMAIL = false;
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);       // authentication: who you are
-  const [profile, setProfile] = useState(null); // users/{uid}: your role
-  const [loading, setLoading] = useState(true); // only for the first auth check
+  const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [profileIssue, setProfileIssue] = useState("");
 
   useEffect(() => {
@@ -58,15 +56,12 @@ export function AuthProvider({ children }) {
     return () => { unsubAuth(); unsubProfile(); clearTimeout(timer); };
   }, []);
 
-  // Email + password. Students must have a verified email (admins are exempt
-  // because their accounts are created by hand in the Firebase console).
-    const login = async (email, password) => {
+  const login = async (email, password) => {
     const cred = await signInWithEmailAndPassword(auth, email, password);
     const snap = await getDoc(doc(db, "users", cred.user.uid));
     return snap.exists() ? snap.data().role : null;
   };
 
-  // Google accounts come pre-verified. New Google users become students.
   const loginWithGoogle = async (allowCreate = true) => {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
@@ -87,9 +82,7 @@ export function AuthProvider({ children }) {
     return "student";
   };
 
-  // Creates the account + profile, emails a verification link, then signs out
-  // so the person has to prove the address is real before getting in.
-    const signup = async (name, email, password) => {
+  const signup = async (name, email, password) => {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: name });
     await setDoc(doc(db, "users", cred.user.uid), {
@@ -97,7 +90,6 @@ export function AuthProvider({ children }) {
     });
   };
 
-  // Recovery: signed in but no users/{uid} doc -> create a student profile
   const createProfile = () => {
     const u = auth.currentUser;
     return setDoc(doc(db, "users", u.uid), {
